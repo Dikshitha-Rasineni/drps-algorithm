@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Advanced DRPS Calculator (Dark Theme)</title>
+    <style>
+        /* General Reset and Body Styling */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+            background-color: #1a1a2e; /* Dark background */
+            color: #e0e0e0; /* Light text */
+            padding: 40px 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: #2b2b40; /* Slightly lighter dark for container */
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); /* Deeper shadow */
+            padding: 30px;
+        }
+
+        /* Header and Typography */
+        h1 {
+            color: #8af3ff; /* Bright header color */
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            border-bottom: 2px solid #444; /* Subtle divider */
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #c79bff; /* Purple hue for section titles */
+            font-size: 1.5em;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        /* Form Styling */
+        .input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px; /* Increased gap */
+            margin-bottom: 25px;
+            padding: 20px; /* Padding for colorful boxes */
+            border-radius: 10px;
+            background-color: #3b3b55; /* Darker box for input groups */
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        /* Specific colorful backgrounds for input groups */
+        .input-group:nth-child(2) { background-color: #3b3b55; } /* System Resources */
+        .input-group:nth-child(4) { background-color: #3b3b55; } /* Workload Characteristics */
+        .input-group:nth-child(6) { background-color: #3b3b55; } /* Constraints & Priorities */
+
+
+        .input-group-full {
+            grid-column: 1 / -1;
+        }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-weight: 600;
+            color: #a0a0a0; /* Slightly dimmed label */
+            font-size: 0.95em;
+        }
+        input[type="number"], select { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #5a5a7a; /* Darker border */
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            transition: border-color 0.3s, box-shadow 0.3s;
+            background-color: #4a4a6e; /* Even darker input background */
+            color: #e0e0e0;
+        }
+        input[type="number"]:focus, select:focus {
+            border-color: #8af3ff; /* Bright focus border */
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(138, 243, 255, 0.3); /* Bright glow */
+        }
+
+        /* Button Styling */
+        button { 
+            background-color: #8af3ff; /* Bright primary button */
+            color: #1a1a2e; /* Dark text on bright button */
+            padding: 14px 30px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            margin-top: 15px; 
+            font-size: 1.1em;
+            font-weight: 700;
+            transition: background-color 0.3s, transform 0.1s, box-shadow 0.3s;
+            display: block; /* Make button full width */
+            width: 100%;
+        }
+        button:hover {
+            background-color: #6ee3f5;
+            box-shadow: 0 4px 15px rgba(138, 243, 255, 0.4);
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* Results Styling */
+        .result { 
+            margin-top: 40px; 
+            padding: 25px; 
+            background-color: #3b3b55; /* Dark background for results */
+            border: 1px solid #5a5a7a;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        .result p, .result ul {
+            margin: 10px 0;
+            line-height: 1.6;
+            color: #d0d0d0;
+        }
+        .result strong {
+            color: #e0e0e0; /* Stronger contrast for labels */
+        }
+        .status-success { color: #50ffab; font-weight: bold; } /* Bright green for success */
+        .status-fail { color: #ff6b6b; font-weight: bold; } /* Bright red for failure */
+        .rationale {
+            font-style: italic;
+            font-size: 0.9em;
+            color: #a0a0a0;
+            padding-top: 15px;
+            border-top: 1px dashed #5a5a7a;
+            margin-top: 15px;
+        }
+        .result ul {
+            list-style-type: disc; /* Use discs for list items */
+            padding-left: 25px;
+            margin-top: 5px;
+        }
+        .result ul li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Data Replication Strategy (DRPS) Optimizer</h1>
+
+        <form id="drps-form">
+            <h2>System Resources</h2>
+            <div class="input-group">
+                <div>
+                    <label for="numTotalNodes">Total Nodes Available (Core + Edge):</label>
+                    <input type="number" id="numTotalNodes" value="6" required>
+                </div>
+                <div>
+                    <label for="numEdgeNodes">Available Edge Nodes (low latency):</label>
+                    <input type="number" id="numEdgeNodes" value="3" required>
+                </div>
+            </div>
+
+            <h2>Workload Characteristics</h2>
+            <div class="input-group">
+                <div class="input-group-full">
+                    <label for="dataSizeGB">Total Data Size (GB):</label>
+                    <input type="number" id="dataSizeGB" value="100" required>
+                </div>
+                <div>
+                    <label for="updateFrequencyPerSecond">Avg. Write/Update Frequency (Ops/sec):</label>
+                    <input type="number" id="updateFrequencyPerSecond" value="50" required>
+                </div>
+                <div>
+                    <label for="queryFrequencyPerSecond">Avg. Read/Query Frequency (Qps):</label>
+                    <input type="number" id="queryFrequencyPerSecond" value="250" required>
+                </div>
+            </div>
+            
+            <h2>Constraints & Priorities</h2>
+            <div class="input-group">
+                <div>
+                    <label for="maxLatencyMs">Maximum Acceptable Latency (ms):</label>
+                    <input type="number" id="maxLatencyMs" value="50" required>
+                </div>
+                <div>
+                    <label for="priority">Optimization Priority:</label>
+                    <select id="priority">
+                        <option value="LATENCY">Minimize Latency</option>
+                        <option value="COST">Minimize Cost</option>
+                        <option value="BALANCED" selected>Balanced</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit">Calculate Optimal Strategy</button>
+        </form>
+
+        <div class="result" id="result-output">
+            <p style="text-align: center; color: #a0a0a0;">Enter your system parameters and click 'Calculate Optimal Strategy' to begin.</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('drps-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const input = {
+                numTotalNodes: parseInt(document.getElementById('numTotalNodes').value),
+                numEdgeNodes: parseInt(document.getElementById('numEdgeNodes').value),
+                dataSizeGB: parseFloat(document.getElementById('dataSizeGB').value),
+                updateFrequencyPerSecond: parseFloat(document.getElementById('updateFrequencyPerSecond').value),
+                queryFrequencyPerSecond: parseFloat(document.getElementById('queryFrequencyPerSecond').value),
+                maxLatencyMs: parseFloat(document.getElementById('maxLatencyMs').value),
+                priority: document.getElementById('priority').value
+            };
+
+            const outputDiv = document.getElementById('result-output');
+            outputDiv.innerHTML = '<p style="text-align: center; color: #8af3ff;">Calculating strategy... Please wait.</p>';
+
+            try {
+                const response = await fetch('/api/drps/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(input)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const strategy = await response.json();
+                const coreNodesAvailable = input.numTotalNodes - input.numEdgeNodes;
+                const latencyMet = strategy.estimatedLatencyMs <= input.maxLatencyMs;
+                const statusClass = latencyMet ? 'status-success' : 'status-fail';
+                
+                outputDiv.innerHTML = `
+                    <h2>Optimal Strategy Calculated:</h2>
+                    <p><strong>Strategy:</strong> ${strategy.strategyName}</p>
+                    <p><strong>Consistency Model:</strong> ${strategy.consistencyModel}</p>
+                    
+                    <hr style="border-top: 1px solid #5a5a7a; margin: 15px 0;">
+
+                    <p><strong>Replica Placement:</strong></p>
+                    <ul style="list-style-type: disc; padding-left: 25px; margin-top: 5px;">
+                        <li><strong>Edge Replicas:</strong> ${strategy.recommendedEdgeReplicas} / ${input.numEdgeNodes} available</li>
+                        <li><strong>Core Replicas:</strong> ${strategy.recommendedCoreReplicas} / ${coreNodesAvailable} available</li>
+                    </ul>
+
+                    <hr style="border-top: 1px solid #5a5a7a; margin: 15px 0;">
+                    
+                    <p><strong>Estimated Latency (ms):</strong> ${strategy.estimatedLatencyMs.toFixed(2)} ms</p>
+                    <p><strong>Target Latency Met:</strong> <span class="${statusClass}">${latencyMet ? '✅ YES' : '❌ NO'}</span></p>
+                    <p><strong>Estimated Cost (per month):</strong> $${strategy.estimatedCostPerMonth.toFixed(2)}</p>
+                    
+                    <div class="rationale">
+                        <p><strong>Rationale:</strong> ${strategy.rationale}</p>
+                        <p style="font-size: 0.85em; margin-top: 10px;">Scores for Trade-off Plotting: Cost=${strategy.costScore.toFixed(2)}, Latency=${strategy.latencyScore.toFixed(2)}</p>
+                    </div>
+                `;
+
+            } catch (error) {
+                outputDiv.innerHTML = `<p style="color: #ff6b6b; text-align: center;">Error calculating strategy: ${error.message}</p>`;
+                console.error('Fetch error:', error);
+            }
+        });
+    </script>
+</body>
+</html>
