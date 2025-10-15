@@ -4,64 +4,99 @@ import com.drps.drps_calculator.model.DrpsInput;
 import com.drps.drps_calculator.model.ReplicationStrategy;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Service
 public class DrpsService {
 
-    public ReplicationStrategy calculateStrategy(DrpsInput input) {
-        // --- 1. Determine Consistency Model and Base Replication Factor (R) ---
-        // High write rate and strict latency usually demands stronger consistency and more replicas
-        int baseReplicas = (int) Math.ceil((input.getDataSizeGB() / 100.0) * 2 + (input.getUpdateFrequencyPerSecond() / 50.0));
-        baseReplicas = Math.min(baseReplicas, input.getNumTotalNodes());
-        baseReplicas = Math.max(baseReplicas, 3); // Minimum 3 replicas for availability
+    /**
+     * Calculates multiple replication strategies (Cost, Latency, Balanced) 
+     * and returns them as a list for trade-off visualization.
+     */
+    public List<ReplicationStrategy> calculateStrategies(DrpsInput input) {
+        List<ReplicationStrategy> strategies = new ArrayList<>();
 
-        String consistencyModel = "Eventual";
-        if (input.getUpdateFrequencyPerSecond() > 100 || input.getMaxLatencyMs() < 20) {
-            consistencyModel = "Strong (Paxos/Raft)";
+        // Base costs and factors (simplified assumptions)
+        final double COST_PER_EDGE_NODE = 30.0;
+        final double COST_PER_CORE_NODE = 70.0;
+        final double LATENCY_PER_EDGE = 15.0; // Low latency factor
+        final double LATENCY_PER_CORE = 40.0; // High latency factor, but more stable
+
+        int coreNodesAvailable = input.getNumTotalNodes() - input.getNumEdgeNodes();
+        
+        // --- Strategy 1: Latency-Optimized (Max Edge Nodes) ---
+        strategies.add(createStrategy(
+                "Latency Optimized (Max Edge)", 
+                input, 
+                input.getNumEdgeNodes(), 
+                Math.max(3 - input.getNumEdgeNodes(), 1), // Minimum 1 Core replica
+                COST_PER_EDGE_NODE, COST_PER_CORE_NODE, 
+                LATENCY_PER_EDGE, LATENCY_PER_CORE));
+
+        // --- Strategy 2: Cost-Optimized (Min Replicas, Focus Core) ---
+        strategies.add(createStrategy(
+                "Cost Optimized (Min R)", 
+                input, 
+                0, // No Edge replicas
+                Math.min(3, coreNodesAvailable), // Minimum 3 replicas on Core
+                COST_PER_EDGE_NODE, COST_PER_CORE_NODE, 
+                LATENCY_PER_EDGE, LATENCY_PER_CORE));
+        
+        // --- Strategy 3: Balanced (Hybrid Approach) ---
+        strategies.add(createStrategy(
+                "Balanced R/W Mix", 
+                input, 
+                Math.min((int) Math.ceil(input.getNumEdgeNodes() * 0.5), 3), // Half of Edge
+                Math.min((int) Math.ceil(coreNodesAvailable * 0.5), 3), // Half of Core
+                COST_PER_EDGE_NODE, COST_PER_CORE_NODE, 
+                LATENCY_PER_EDGE, LATENCY_PER_CORE));
+
+        // Select the "Best" based on input priority for the detailed view
+        return strategies;
+    }
+
+    private ReplicationStrategy createStrategy(String name, DrpsInput input,
+                                               int edgeReplicas, int coreReplicas,
+                                               double costEdge, double costCore,
+                                               double latEdge, double latCore) {
+
+        // Ensure we don't exceed node capacity
+        edgeReplicas = Math.min(edgeReplicas, input.getNumEdgeNodes());
+        coreReplicas = Math.min(coreReplicas, input.getNumTotalNodes() - input.getNumEdgeNodes());
+        int totalReplicas = edgeReplicas + coreReplicas;
+        
+        // Recalculate if total replicas is insufficient (must be >= 3)
+        if (totalReplicas < 3) {
+            coreReplicas = Math.min(coreReplicas + (3 - totalReplicas), input.getNumTotalNodes() - input.getNumEdgeNodes());
+            totalReplicas = edgeReplicas + coreReplicas;
         }
 
-        // --- 2. Determine Node Distribution (Edge vs. Core) ---
-        int totalReplicas = baseReplicas;
-        int coreNodes = input.getNumTotalNodes() - input.getNumEdgeNodes();
+        // --- Consistency & Latency Estimation ---
+        String consistency = (input.getUpdateFrequencyPerSecond() > 100) ? "Strong (Paxos/Raft)" : "Eventual";
+        double baseNetworkLatency = (edgeReplicas * latEdge + coreReplicas * latCore) / totalReplicas;
+        double consistencyOverhead = consistency.contains("Strong") ? 15.0 : 5.0; // Strong adds more latency
+        double readWriteAdjustment = (input.getQueryFrequencyPerSecond() * 0.01) - (input.getUpdateFrequencyPerSecond() * 0.005);
         
-        int edgeReplicas = 0;
-        int coreReplicas = 0;
-
-        // If system is Read-Heavy (reads >> writes), prioritize Edge nodes for low read latency
-        if (input.getQueryFrequencyPerSecond() > input.getUpdateFrequencyPerSecond() * 5 && input.getNumEdgeNodes() > 0) {
-            edgeReplicas = Math.min((int) Math.ceil(totalReplicas * 0.6), input.getNumEdgeNodes());
-            coreReplicas = totalReplicas - edgeReplicas;
-        } else {
-            // Write-Heavy or Balanced: Prioritize Core nodes for write consistency stability
-            coreReplicas = Math.min((int) Math.ceil(totalReplicas * 0.6), coreNodes);
-            edgeReplicas = totalReplicas - coreReplicas;
-        }
-
-        // --- 3. Estimate Cost and Latency ---
-        // Assumptions: Edge nodes are slightly cheaper/less durable (cost: $40/month), Core nodes are more expensive (cost: $60/month)
-        double estimatedCost = (edgeReplicas * 40.0) + (coreReplicas * 60.0) + (input.getDataSizeGB() * 1.5);
-
-        // Latency: Edge reduces read latency, Core stability reduces write/consistency overhead
-        double baseLatency = consistencyModel.equals("Strong (Paxos/Raft)") ? 20.0 : 10.0;
-        double latencyAdjustment = (totalReplicas * 1.5) - (edgeReplicas * 0.8); // More edge nodes reduces overall latency
-
-        double estimatedLatency = baseLatency + latencyAdjustment;
+        double estimatedLatency = baseNetworkLatency + consistencyOverhead + readWriteAdjustment;
         
-        // --- 4. Final Strategy Evaluation (Simplified Scoring) ---
-        String strategyName = "Hybrid R=" + totalReplicas;
-        String rationale = "Strategy chosen based on a " + input.getPriority().toLowerCase() + " priority.";
-
-        // Latency Score (Lower is better): 1.0 if it meets max latency, higher if it fails
-        double latencyScore = estimatedLatency > input.getMaxLatencyMs() ? 100.0 + estimatedLatency : estimatedLatency;
+        // --- Cost Estimation ---
+        double estimatedCost = (edgeReplicas * costEdge) + (coreReplicas * costCore) + (input.getDataSizeGB() * 1.5);
         
-        // Cost Score (Lower is better): Cost value directly
-        double costScore = estimatedCost;
+        // --- Scoring (used for plotting) ---
+        // Normalize for better scatter plot representation
+        double costScore = estimatedCost / 100.0;
+        double latencyScore = estimatedLatency;
 
-        // --- 5. Return Optimized Strategy ---
+        String rationale = "This strategy uses R=" + totalReplicas + ". Chosen distribution focuses on " + 
+                           (edgeReplicas > coreReplicas ? "low read latency via Edge nodes." : "write stability via Core nodes.");
+
+
         return ReplicationStrategy.builder()
-                .strategyName(strategyName)
+                .strategyName(name)
                 .recommendedEdgeReplicas(edgeReplicas)
                 .recommendedCoreReplicas(coreReplicas)
-                .consistencyModel(consistencyModel)
+                .consistencyModel(consistency)
                 .estimatedLatencyMs(estimatedLatency)
                 .estimatedCostPerMonth(estimatedCost)
                 .rationale(rationale)

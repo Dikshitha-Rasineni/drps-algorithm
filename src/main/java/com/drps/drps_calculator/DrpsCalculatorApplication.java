@@ -9,5 +9,4 @@ public class DrpsCalculatorApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(DrpsCalculatorApplication.class, args);
 	}
-
 }

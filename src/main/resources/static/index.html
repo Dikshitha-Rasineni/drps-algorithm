@@ -2,207 +2,510 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Advanced DRPS Calculator (Dark Theme)</title>
+    <title>DRPS Analysis Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <style>
-        /* General Reset and Body Styling */
+        /* General Styling */
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
-            background-color: #1a1a2e; /* Dark background */
-            color: #e0e0e0; /* Light text */
-            padding: 40px 20px;
+            background-color: #000000; /* True Black Background */
+            color: #e0e0e0; 
+            padding: 20px;
             margin: 0;
-            display: flex;
-            justify-content: center;
+            line-height: 1.6;
         }
-        .container {
-            max-width: 800px;
-            width: 100%;
-            background: #2b2b40; /* Slightly lighter dark for container */
-            border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); /* Deeper shadow */
-            padding: 30px;
+        .dashboard-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #1a1a1a; /* Darker background for the main container */
+            border-radius: 15px; /* Softer rounded corners */
+            padding: 30px; /* More padding */
+            box-shadow: 0 8px 30px rgba(0, 255, 255, 0.2); /* Cyan glow for depth */
+            border: 1px solid rgba(0, 255, 255, 0.3); /* Subtle cyan border */
         }
-
-        /* Header and Typography */
         h1 {
-            color: #8af3ff; /* Bright header color */
+            color: #00ffff; /* Brighter cyan for main title */
             text-align: center;
-            margin-bottom: 30px;
-            font-size: 2em;
-            border-bottom: 2px solid #444; /* Subtle divider */
-            padding-bottom: 10px;
+            margin-bottom: 25px;
+            font-size: 2.8em; /* Larger title */
+            border-bottom: 2px solid #005f5f; /* Darker cyan line */
+            padding-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5); /* Glowing effect */
         }
         h2 {
-            color: #c79bff; /* Purple hue for section titles */
-            font-size: 1.5em;
-            margin-top: 25px;
-            margin-bottom: 15px;
+            color: #ff69b4; /* Hot pink for section titles */
+            font-size: 1.8em;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ff007f; /* Darker pink line */
+            padding-bottom: 8px;
+            text-shadow: 0 0 5px rgba(255, 105, 180, 0.3);
         }
 
-        /* Form Styling */
+        /* Navigation Tabs */
+        .tab-nav {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        .tab-button {
+            background-color: #3a3a3a;
+            color: #cccccc;
+            border: none;
+            padding: 12px 25px;
+            margin: 0 7px;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            font-weight: 700;
+            font-size: 1.1em;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        .tab-button:hover {
+            background-color: #00ffff;
+            color: #1a1a1a;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.4);
+        }
+        .tab-button.active {
+            background-color: #ff69b4; /* Active tab hot pink */
+            color: #000000; /* Black text on active tab */
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.6);
+            border-bottom: 3px solid #000000; /* Overlap border */
+        }
+
+        /* Content Panels */
+        .content-panel {
+            min-height: 450px; /* Slightly taller */
+            padding: 20px 0;
+            background-color: #2a2a2a; /* Dark grey for content areas */
+            border-radius: 12px;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5); /* Inner shadow for depth */
+            border: 1px solid #444; /* Subtle panel border */
+        }
+
+        /* Input and Button Styling */
         .input-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 25px; /* Increased gap */
-            margin-bottom: 25px;
-            padding: 20px; /* Padding for colorful boxes */
+            gap: 25px;
+            margin-bottom: 30px;
+            padding: 25px;
+            background-color: #3a3a3a; /* Darker grey for input group */
             border-radius: 10px;
-            background-color: #3b3b55; /* Darker box for input groups */
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-        /* Specific colorful backgrounds for input groups */
-        .input-group:nth-child(2) { background-color: #3b3b55; } /* System Resources */
-        .input-group:nth-child(4) { background-color: #3b3b55; } /* Workload Characteristics */
-        .input-group:nth-child(6) { background-color: #3b3b55; } /* Constraints & Priorities */
-
-
-        .input-group-full {
-            grid-column: 1 / -1;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+            border: 1px solid #555;
         }
         label { 
+            color: #b0b0b0; /* Lighter grey for labels */
+            font-weight: 600; 
+            font-size: 1em; 
             display: block; 
             margin-bottom: 8px; 
-            font-weight: 600;
-            color: #a0a0a0; /* Slightly dimmed label */
-            font-size: 0.95em;
         }
         input[type="number"], select { 
             width: 100%; 
             padding: 12px; 
-            border: 1px solid #5a5a7a; /* Darker border */
+            border: 1px solid #666; 
             border-radius: 8px; 
-            box-sizing: border-box; 
+            background-color: #4a4a4a; /* Even darker for inputs */
+            color: #ffffff; /* White text in inputs */
+            margin-bottom: 10px;
+            box-sizing: border-box;
             transition: border-color 0.3s, box-shadow 0.3s;
-            background-color: #4a4a6e; /* Even darker input background */
-            color: #e0e0e0;
         }
         input[type="number"]:focus, select:focus {
-            border-color: #8af3ff; /* Bright focus border */
+            border-color: #00ffff;
+            box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
             outline: none;
-            box-shadow: 0 0 0 3px rgba(138, 243, 255, 0.3); /* Bright glow */
         }
-
-        /* Button Styling */
-        button { 
-            background-color: #8af3ff; /* Bright primary button */
-            color: #1a1a2e; /* Dark text on bright button */
-            padding: 14px 30px; 
+        button[type="submit"] { 
+            background-color: #00ffff; /* Cyan submit button */
+            color: #1a1a1a; 
+            padding: 15px 30px; 
             border: none; 
             border-radius: 8px; 
             cursor: pointer; 
-            margin-top: 15px; 
-            font-size: 1.1em;
+            font-size: 1.2em;
             font-weight: 700;
-            transition: background-color 0.3s, transform 0.1s, box-shadow 0.3s;
-            display: block; /* Make button full width */
             width: 100%;
+            grid-column: 1 / -1; 
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 15px rgba(0, 255, 255, 0.4);
         }
-        button:hover {
-            background-color: #6ee3f5;
-            box-shadow: 0 4px 15px rgba(138, 243, 255, 0.4);
+        button[type="submit"]:hover { 
+            background-color: #ff69b4; /* Pink on hover */
+            box-shadow: 0 6px 20px rgba(255, 105, 180, 0.6);
+            transform: translateY(-2px);
         }
-        button:active {
-            transform: scale(0.98);
+        
+        /* Analysis Results Styling */
+        #analysis-results {
+            background-color: #3a3a3a;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 25px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+            border: 1px solid #555;
+        }
+        .status-success { color: #50ffab; font-weight: bold; } /* Bright green */
+        .status-fail { color: #ff3366; font-weight: bold; } /* Vivid red */
+        .detail-list { padding-left: 25px; list-style-type: '⚡ '; color: #c0c0c0; }
+        .detail-list li { margin-bottom: 8px; }
+
+        /* Chart container in description panel */
+        #cost-breakdown-chart-container {
+            height: 300px; 
+            margin-top: 25px;
+            padding: 20px;
+            background: #3a3a3a; /* Dark background for chart */
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+            border: 1px solid #555;
+        }
+        
+        /* --- Data Flow Animation Styles --- */
+        #data-flow-visualizer {
+            background: #111111; /* Even darker for the visualizer */
+            border: 1px solid #00ffff; /* Cyan border */
+            border-radius: 10px;
+            margin-top: 25px;
+            height: 160px; /* Slightly taller */
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            color: #999999;
+            line-height: 160px;
+            font-size: 1em;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3); /* Cyan glow */
         }
 
-        /* Results Styling */
-        .result { 
-            margin-top: 40px; 
-            padding: 25px; 
-            background-color: #3b3b55; /* Dark background for results */
-            border: 1px solid #5a5a7a;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        .data-dot {
+            position: absolute;
+            top: 50%; /* Center vertical */
+            transform: translateY(-50%); /* Adjust for dot height */
+            width: 12px; /* Slightly larger dots */
+            height: 12px;
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.7); /* White glow for dots */
         }
-        .result p, .result ul {
-            margin: 10px 0;
-            line-height: 1.6;
-            color: #d0d0d0;
+
+        .data-dot-strong {
+            background-color: #ff3366; /* Vivid red for strong/slower */
+            animation: move-strong 3s linear infinite;
         }
-        .result strong {
-            color: #e0e0e0; /* Stronger contrast for labels */
+
+        .data-dot-eventual {
+            background-color: #00ffcc; /* Bright teal for eventual/faster */
+            animation: move-eventual 1.5s linear infinite;
         }
-        .status-success { color: #50ffab; font-weight: bold; } /* Bright green for success */
-        .status-fail { color: #ff6b6b; font-weight: bold; } /* Bright red for failure */
-        .rationale {
-            font-style: italic;
-            font-size: 0.9em;
-            color: #a0a0a0;
-            padding-top: 15px;
-            border-top: 1px dashed #5a5a7a;
-            margin-top: 15px;
+        
+        /* Strong Consistency: Slower travel */
+        @keyframes move-strong {
+            0% { left: 0%; transform: translateX(-100%) translateY(-50%); opacity: 0.2; }
+            5% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { left: 100%; transform: translateX(0%) translateY(-50%); opacity: 0.2; }
         }
-        .result ul {
-            list-style-type: disc; /* Use discs for list items */
-            padding-left: 25px;
-            margin-top: 5px;
+
+        /* Eventual Consistency: Faster travel */
+        @keyframes move-eventual {
+            0% { left: 0%; transform: translateX(-100%) translateY(-50%); opacity: 0.2; }
+            5% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { left: 100%; transform: translateX(0%) translateY(-50%); opacity: 0.2; }
         }
-        .result ul li {
-            margin-bottom: 5px;
+
+        /* Enhanced styling for strategy-box in description */
+        .strategy-box {
+            background-color: #3a3a3a;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+            border: 1px solid #555;
         }
+
+        /* Conclusion panel styling */
+        #strategy-conclusion {
+            background-color: #3a3a3a;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+            border: 1px solid #555;
+        }
+        #strategy-conclusion p {
+            margin-bottom: 10px;
+        }
+
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Data Replication Strategy (DRPS) Optimizer</h1>
+    <div class="dashboard-container">
+        <h1>DRPS Strategy Analysis</h1>
 
-        <form id="drps-form">
-            <h2>System Resources</h2>
-            <div class="input-group">
-                <div>
-                    <label for="numTotalNodes">Total Nodes Available (Core + Edge):</label>
-                    <input type="number" id="numTotalNodes" value="6" required>
-                </div>
-                <div>
-                    <label for="numEdgeNodes">Available Edge Nodes (low latency):</label>
-                    <input type="number" id="numEdgeNodes" value="3" required>
-                </div>
-            </div>
+        <div class="tab-nav">
+            <button class="tab-button active" onclick="showView('analysis')">📊 Analysis</button>
+            <button class="tab-button" onclick="showView('description')">📄 Strategy Details</button>
+            <button class="tab-button" onclick="showView('conclusion')">✅ Conclusion</button>
+        </div>
 
-            <h2>Workload Characteristics</h2>
-            <div class="input-group">
-                <div class="input-group-full">
-                    <label for="dataSizeGB">Total Data Size (GB):</label>
-                    <input type="number" id="dataSizeGB" value="100" required>
-                </div>
-                <div>
-                    <label for="updateFrequencyPerSecond">Avg. Write/Update Frequency (Ops/sec):</label>
-                    <input type="number" id="updateFrequencyPerSecond" value="50" required>
-                </div>
-                <div>
-                    <label for="queryFrequencyPerSecond">Avg. Read/Query Frequency (Qps):</label>
-                    <input type="number" id="queryFrequencyPerSecond" value="250" required>
-                </div>
-            </div>
-            
-            <h2>Constraints & Priorities</h2>
-            <div class="input-group">
-                <div>
-                    <label for="maxLatencyMs">Maximum Acceptable Latency (ms):</label>
-                    <input type="number" id="maxLatencyMs" value="50" required>
-                </div>
-                <div>
+        <div id="analysis-view" class="content-panel">
+            <h2>System Parameters & Calculation</h2>
+            <form id="drps-form">
+                <div class="input-group">
+                    <div>
+                        <label for="numTotalNodes">Total Nodes Available:</label>
+                        <input type="number" id="numTotalNodes" value="6" required>
+                    </div>
+                    <div>
+                        <label for="numEdgeNodes">Available Edge Nodes (Latency):</label>
+                        <input type="number" id="numEdgeNodes" value="3" required>
+                    </div>
+                    <div>
+                        <label for="dataSizeGB">Total Data Size (GB):</label>
+                        <input type="number" id="dataSizeGB" value="100" required>
+                    </div>
+                    <div>
+                        <label for="updateFrequencyPerSecond">Write Frequency (Ops/sec):</label>
+                        <input type="number" id="updateFrequencyPerSecond" value="50" required>
+                    </div>
+                    <div>
+                        <label for="queryFrequencyPerSecond">Read Frequency (Qps):</label>
+                        <input type="number" id="queryFrequencyPerSecond" value="250" required>
+                    </div>
+                    <div>
+                        <label for="maxLatencyMs">Max Acceptable Latency (ms):</label>
+                        <input type="number" id="maxLatencyMs" value="50" required>
+                    </div>
                     <label for="priority">Optimization Priority:</label>
-                    <select id="priority">
-                        <option value="LATENCY">Minimize Latency</option>
-                        <option value="COST">Minimize Cost</option>
-                        <option value="BALANCED" selected>Balanced</option>
+                    <select id="priority" style="grid-column: 2 / 3;">
+                        <option value="Latency">Minimize Latency</option>
+                        <option value="Cost">Minimize Cost</option>
+                        <option value="Balanced" selected>Balanced</option>
                     </select>
+
+                    <button type="submit">Calculate Optimal Strategy</button>
                 </div>
+            </form>
+            
+            <h2>Data Consistency Visualization</h2>
+            <div id="data-flow-visualizer">
+                <p>Run analysis to visualize data movement based on consistency model.</p>
             </div>
 
-            <button type="submit">Calculate Optimal Strategy</button>
-        </form>
+            <div id="analysis-results">
+                <h3>Recommended Strategy Summary</h3>
+                <p style="color: #a0a0a0;">Enter parameters and click 'Calculate Optimal Strategy' to see the initial results here.</p>
+            </div>
+        </div>
 
-        <div class="result" id="result-output">
-            <p style="text-align: center; color: #a0a0a0;">Enter your system parameters and click 'Calculate Optimal Strategy' to begin.</p>
+        <div id="description-view" class="content-panel" style="display:none;">
+            <h2>Detailed Strategy Description</h2>
+            <div id="strategy-description">
+                <p style="color: #a0a0a0;">Run the analysis first to generate the detailed description of the optimal strategy.</p>
+                <div id="cost-breakdown-chart-container">
+                    <canvas id="costBreakdownChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="conclusion-view" class="content-panel" style="display:none;">
+            <h2>Final Recommendation and Summary</h2>
+            <div id="strategy-conclusion">
+                <p style="color: #a0a0a0;">Run the analysis first to see the final conclusion and recommendations.</p>
+            </div>
         </div>
     </div>
 
     <script>
+        let chartInstance = null;
+        let animationInterval = null;
+        
+        // --- Helper function to get the base costs (must match DrpsService.java) ---
+        function getCostConstants() {
+            return {
+                COST_PER_EDGE_NODE: 30.0,
+                COST_PER_CORE_NODE: 70.0,
+                COST_PER_GB_STORAGE: 1.5
+            };
+        }
+
+        // --- ANIMATION LOGIC ---
+        function updateDataFlowVisualizer(consistencyModel) {
+            const visualizer = document.getElementById('data-flow-visualizer');
+            visualizer.innerHTML = `<p style="position: absolute; top: 10px; width: 100%; text-align: center; color: #999;">Simulating **${consistencyModel}** Data Flow (Primary to Replicas)</p>`;
+
+            // Clear any existing animation interval
+            if (animationInterval) {
+                clearInterval(animationInterval);
+            }
+
+            // Determine speed and class
+            const isStrong = consistencyModel.includes('Strong');
+            const dotClass = isStrong ? 'data-dot-strong' : 'data-dot-eventual';
+            const intervalTime = isStrong ? 1500 : 500; // Strong: slower/less frequent, Eventual: faster/more frequent
+
+            // Start new animation
+            animationInterval = setInterval(() => {
+                const dot = document.createElement('div');
+                dot.className = `data-dot ${dotClass}`;
+                visualizer.appendChild(dot);
+
+                // Remove the dot after its animation is complete to prevent accumulation
+                setTimeout(() => {
+                    dot.remove();
+                }, isStrong ? 3000 : 1500); // Match CSS animation duration
+            }, intervalTime);
+        }
+
+        // --- Chart Logic ---
+        function createCostBreakdownChart(strategy, input) {
+            const ctx = document.getElementById('costBreakdownChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const costs = getCostConstants();
+            
+            const edgeCost = strategy.recommendedEdgeReplicas * costs.COST_PER_EDGE_NODE;
+            const coreCost = strategy.recommendedCoreReplicas * costs.COST_PER_CORE_NODE;
+            const storageCost = input.dataSizeGB * costs.COST_PER_GB_STORAGE;
+            
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Edge Nodes Cost', 'Core Nodes Cost', 'Data Storage Cost'],
+                    datasets: [{
+                        label: 'Cost Breakdown ($)',
+                        data: [edgeCost, coreCost, storageCost],
+                        backgroundColor: ['#00ffff', '#ff69b4', '#00ffcc'], /* Cyan, Pink, Teal */
+                        borderColor: '#2a2a2a',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Monthly Cost ($)', color: '#e0e0e0' },
+                            grid: { color: '#444' },
+                            ticks: { color: '#e0e0e0' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#e0e0e0' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Cost Breakdown by Component', color: '#e0e0e0' }
+                    }
+                }
+            });
+        }
+        
+        // --- Tab Switching Logic ---
+        function showView(viewId) {
+            document.querySelectorAll('.content-panel').forEach(panel => {
+                panel.style.display = 'none';
+            });
+            document.getElementById(viewId + '-view').style.display = 'block';
+
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            document.querySelector(`[onclick="showView('${viewId}')"]`).classList.add('active');
+
+            // Stop animation if leaving analysis view
+            if (viewId !== 'analysis' && animationInterval) {
+                clearInterval(animationInterval);
+                animationInterval = null;
+                document.getElementById('data-flow-visualizer').innerHTML = '<p>Run analysis to visualize data movement based on consistency model.</p>'; // Reset message
+            }
+        }
+
+        function getBestStrategy(strategies, priority) {
+            if (priority === 'Cost') {
+                return strategies.sort((a, b) => a.estimatedCostPerMonth - b.estimatedCostPerMonth)[0];
+            } else if (priority === 'Latency') {
+                return strategies.sort((a, b) => a.estimatedLatencyMs - b.estimatedLatencyMs)[0];
+            }
+            return strategies.sort((a, b) => (a.costScore * a.latencyScore) - (b.costScore * b.latencyScore))[0];
+        }
+
+        function updateDescriptionAndConclusion(strategy, input) {
+            const latencyMet = strategy.estimatedLatencyMs <= input.maxLatencyMs;
+            const statusColor = latencyMet ? 'style="color: #50ffab;"' : 'style="color: #ff3366;"';
+            const coreNodesAvailable = input.numTotalNodes - input.numEdgeNodes;
+
+            // --- Analysis Results Panel (Brief Summary) ---
+            document.getElementById('analysis-results').innerHTML = `
+                <h3>Recommended Strategy: ${strategy.strategyName}</h3>
+                <ul class="detail-list">
+                    <li><strong>Priority Match:</strong> Based on your **${input.priority}** priority.</li>
+                    <li><strong>Consistency Model:</strong> ${strategy.consistencyModel}.</li>
+                    <li><strong>Latency:</strong> ${strategy.estimatedLatencyMs.toFixed(2)} ms 
+                        (<span ${statusColor}>Target ${latencyMet ? 'Met' : 'Missed'}</span>)</li>
+                    <li><strong>Estimated Cost:</strong> $${strategy.estimatedCostPerMonth.toFixed(2)} per month.</li>
+                </ul>
+                <p style="margin-top:15px; font-style: italic; color: #a0a0a0;">
+                    Click the other tabs above for full details and conclusion.
+                </p>
+            `;
+
+            // --- Description Panel (Detailed Info) ---
+            document.getElementById('strategy-description').innerHTML = `
+                <h2>${strategy.strategyName} Details</h2>
+                <div class="strategy-box">
+                    <p><strong>Latency Status:</strong> <span ${statusColor}>${latencyMet ? 'Target Latency Met' : 'Target Latency Missed'}</span> (Max: ${input.maxLatencyMs} ms, Est: ${strategy.estimatedLatencyMs.toFixed(2)} ms)</p>
+                    <hr style="border-top: 1px dashed #5a5a7a; margin: 15px 0;">
+                    
+                    <h3>Replica Distribution</h3>
+                    <ul class="detail-list">
+                        <li><strong>Edge Replicas:</strong> ${strategy.recommendedEdgeReplicas} out of ${input.numEdgeNodes} available</li>
+                        <li><strong>Core Replicas:</strong> ${strategy.recommendedCoreReplicas} out of ${coreNodesAvailable} available</li>
+                        <li><strong>Rationale:</strong> ${strategy.rationale}</li>
+                    </ul>
+
+                    <h3>Consistency Model</h3>
+                    <p>${strategy.consistencyModel} was selected primarily based on the Write Frequency (${input.updateFrequencyPerSecond} Ops/sec) and the Latency constraint.</p>
+                </div>
+                <div id="cost-breakdown-chart-container">
+                    <canvas id="costBreakdownChart"></canvas>
+                </div>
+            `;
+            // Call chart function here after creating the canvas element
+            createCostBreakdownChart(strategy, input);
+
+            // --- Conclusion Panel (Final Summary) ---
+            let conclusionText = `<h3>Analysis Conclusion for ${strategy.strategyName}</h3>`;
+            if (latencyMet) {
+                conclusionText += `<p style="color: #50ffab; font-weight: bold;">✅ Recommendation: Deploy Strategy</p>`;
+                conclusionText += `<p>This strategy successfully meets your requirement of a maximum latency of ${input.maxLatencyMs} ms while optimizing for your ${input.priority} priority. The calculated cost of **$${strategy.estimatedCostPerMonth.toFixed(2)}** is the best balance for the specified workload.</p>`;
+            } else {
+                conclusionText += `<p style="color: #ff3366; font-weight: bold;">❌ Recommendation: Re-evaluate System</p>`;
+                conclusionText += `<p>The estimated latency of **${strategy.estimatedLatencyMs.toFixed(2)} ms** exceeds your max acceptable latency. To meet your requirements, you must either:
+                    <ul class="detail-list">
+                        <li>**Increase Edge Nodes:** Provide more Edge capacity to reduce network latency.</li>
+                        <li>**Lower Write Frequency:** Reduce the required consistency overhead.</li>
+                        <li>**Increase Budget:** The cost-optimized strategies are inherently slower.</li>
+                    </ul>
+                </p>`;
+            }
+            
+            document.getElementById('strategy-conclusion').innerHTML = conclusionText;
+        }
+
+
         document.getElementById('drps-form').addEventListener('submit', async (e) => {
             e.preventDefault();
 
+            // 1. Gather Input
             const input = {
                 numTotalNodes: parseInt(document.getElementById('numTotalNodes').value),
                 numEdgeNodes: parseInt(document.getElementById('numEdgeNodes').value),
@@ -212,11 +515,13 @@
                 maxLatencyMs: parseFloat(document.getElementById('maxLatencyMs').value),
                 priority: document.getElementById('priority').value
             };
-
-            const outputDiv = document.getElementById('result-output');
-            outputDiv.innerHTML = '<p style="text-align: center; color: #8af3ff;">Calculating strategy... Please wait.</p>';
-
+            
+            // Set initial loading messages
+            document.getElementById('analysis-results').innerHTML = '<p style="text-align: center; color: #8af3ff;">Calculating strategies...</p>';
+            document.getElementById('data-flow-visualizer').innerHTML = '<p style="text-align: center; color: #8af3ff;">Running Consistency Simulation...</p>';
+            
             try {
+                // 2. Send Request to Backend
                 const response = await fetch('/api/drps/calculate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -227,41 +532,30 @@
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
 
-                const strategy = await response.json();
-                const coreNodesAvailable = input.numTotalNodes - input.numEdgeNodes;
-                const latencyMet = strategy.estimatedLatencyMs <= input.maxLatencyMs;
-                const statusClass = latencyMet ? 'status-success' : 'status-fail';
+                const strategies = await response.json();
                 
-                outputDiv.innerHTML = `
-                    <h2>Optimal Strategy Calculated:</h2>
-                    <p><strong>Strategy:</strong> ${strategy.strategyName}</p>
-                    <p><strong>Consistency Model:</strong> ${strategy.consistencyModel}</p>
-                    
-                    <hr style="border-top: 1px solid #5a5a7a; margin: 15px 0;">
-
-                    <p><strong>Replica Placement:</strong></p>
-                    <ul style="list-style-type: disc; padding-left: 25px; margin-top: 5px;">
-                        <li><strong>Edge Replicas:</strong> ${strategy.recommendedEdgeReplicas} / ${input.numEdgeNodes} available</li>
-                        <li><strong>Core Replicas:</strong> ${strategy.recommendedCoreReplicas} / ${coreNodesAvailable} available</li>
-                    </ul>
-
-                    <hr style="border-top: 1px solid #5a5a7a; margin: 15px 0;">
-                    
-                    <p><strong>Estimated Latency (ms):</strong> ${strategy.estimatedLatencyMs.toFixed(2)} ms</p>
-                    <p><strong>Target Latency Met:</strong> <span class="${statusClass}">${latencyMet ? '✅ YES' : '❌ NO'}</span></p>
-                    <p><strong>Estimated Cost (per month):</strong> $${strategy.estimatedCostPerMonth.toFixed(2)}</p>
-                    
-                    <div class="rationale">
-                        <p><strong>Rationale:</strong> ${strategy.rationale}</p>
-                        <p style="font-size: 0.85em; margin-top: 10px;">Scores for Trade-off Plotting: Cost=${strategy.costScore.toFixed(2)}, Latency=${strategy.latencyScore.toFixed(2)}</p>
-                    </div>
-                `;
+                // 3. Determine and Display Best Strategy
+                const recommendedStrategy = getBestStrategy(strategies, input.priority);
+                
+                // Run animations and update data panels
+                updateDataFlowVisualizer(recommendedStrategy.consistencyModel);
+                updateDescriptionAndConclusion(recommendedStrategy, input);
+                
+                // Switch to Analysis view to show the animation immediately
+                showView('analysis'); 
 
             } catch (error) {
-                outputDiv.innerHTML = `<p style="color: #ff6b6b; text-align: center;">Error calculating strategy: ${error.message}</p>`;
+                const errorMessage = `<p style="color: #ff3366; text-align: center; font-weight: bold;">Error running analysis: ${error.message}.</p>`;
+                document.getElementById('analysis-results').innerHTML = errorMessage;
+                document.getElementById('data-flow-visualizer').innerHTML = errorMessage;
+                document.getElementById('strategy-description').innerHTML = errorMessage;
+                document.getElementById('strategy-conclusion').innerHTML = errorMessage;
                 console.error('Fetch error:', error);
             }
         });
+
+        // Set the initial view on load
+        window.onload = () => showView('analysis');
     </script>
 </body>
 </html>
